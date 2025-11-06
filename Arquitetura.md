@@ -1,2 +1,111 @@
 # Arquitetura e Decisões Técnicas (O Como)
 
+## ⚙️ Arquitetura do Sistema
+
+```mermaid
+flowchart TD
+    subgraph "Browser Tab"
+        A[Página SEI]
+    end
+
+    subgraph "Extensão Painel SEI"
+        B(Content Script)
+        C(Background Script - Orquestrador)
+        D(Side Panel - UI)
+        E(chrome.storage.local)
+        G[IndexedDB - Arquivos]
+
+
+        H(AiManager)
+        DOC(DocManager)
+        M(PromptManager)
+    end
+    
+    E@{ shape: cyl}
+    G@{ shape: cyl}
+
+
+    A -- Interage com/Lê o DOM --> B
+    B -- Envia Dados/Eventos --> C
+    D -- Envia Ações do Usuário --> C
+
+    C -- Salva/Lê Configurações/Metadados --> E    
+    
+    C -- Atualiza Estado/Dados --> D
+    C -- Solicita Processamento de IA --> H
+    C -- Solicita Processamento de Documento --> DOC    
+    C -- Solicita Construção de Prompt --> M
+    
+    DOC -- Salva/Lê Arq PDF (Blobs) --> G
+```
+
+```mermaid
+flowchart TD
+    subgraph "Background Script"
+
+
+        H(AiManager)
+        I{IAiService - Interface}
+        K[GeminiService]
+        L[ManualWebService]
+    end
+    
+   
+    H -- Usa --> I
+    I -- Implementado por --> K
+    I -- Implementado por --> L
+
+
+    K -- Comunica com --> N[API Gemini]
+    L -- Abre Página para Interação --> O[Página Web da IA]
+```
+
+### **Descrição dos Componentes**
+
+#### **1. Content Script (content.js)**
+
+- **Responsabilidade:** único componente que tem acesso direto ao DOM da página SEI. Atua como os "olhos e ouvidos" da extensão. Realiza a **detecção de contexto, extração de dados (Scraping)** e **injeção de comandos.**
+- **Comunicação:** exclusivamente com o Background Script através do chrome.runtime.sendMessage
+
+#### **2. Background Script (background.js / Service Worker)**
+
+- **Responsabilidade:** opera em segundo plano, independentemente de qualquer aba específica, orquestrando toda a lógica de negócio. Realiza a **Coordenação entre os componentes, gerenciamento de estado, lógica de negócio e comunicação externa.**
+- **Comunicação:** Utiliza a API chrome.runtime.onMessage.addListener para ouvir eventos e chrome.runtime.sendMessage para enviar atualizações ao Side Panel. Interage diretamente com a Storage API (chrome.storage).
+
+##### **2.1. AiManager**
+
+- **Responsabilidade:** **Strategy**, abstraindo a complexidade de qual provedor de IA está sendo usado. Sua principal função é ler a configuração do usuário (qual IA foi selecionada, chaves de API) armazenada no chrome.storage.local e instanciar o serviço correspondente que implementa a interface IAiService.
+- **Comunicação:** É invocado pelo orquestrador do Background Script quando uma tarefa de processamento de linguagem é necessária. Ele lê as configurações do chrome.storage.local e delega a execução para um dos serviços concretos (ex: GeminiService).
+
+###### **2.1.1 IAiService**
+
+- **Responsabilidade:** interface que todos os serviços de IA devem seguir.
+- **Comunicação:** Não se comunica diretamente, mas serve como um blueprint para as classes de serviço (GeminiService, ManualWebService, etc.).
+
+##### **2.2. PromptManager**
+
+- **Responsabilidade:** desacopla a lógica de construção de prompts do resto do código. Ele centraliza todos os templates de prompts, permitindo que sejam facilmente editados, versionados e até mesmo personalizados pelo usuário no futuro, sem a necessidade de alterar o código-fonte da aplicação.
+- **Comunicação:** É utilizado pelo orquestrador do Background Script para preparar a instrução que será enviada ao AiManager. Ele não possui estado nem se comunica com APIs externas ou com o storage; sua função é puramente de transformação de dados.
+
+##### **2.3. DocManager**
+
+- **Responsabilidade:** Gerencia o ciclo de vida de um documento, desde a sua **obtenção no SEI** até o **armazenamento e processamento local**. Ele atua como a autoridade central para qualquer operação relacionada a arquivos: **Busca e Download, Gerenciamento de Cache, Processamento e Extração**
+- **Comunicação:**
+    - **Interna:** É invocado pelo orquestrador do Background Script com solicitações de alto nível (ex: "me dê o texto do documento X"). Ele, por sua vez, interage diretamente com a API do IndexedDB para operações de cache.
+    - **Com o Content Script:** Quando um documento precisa ser baixado do SEI, o DocManager envia uma mensagem ao Content Script ativo na aba do SEI, instruindo-o a buscar o arquivo e retornar os dados. Ele então recebe o Blob do arquivo como resposta para processamento e armazenamento.
+
+#### **3. Side Panel (sidepanel.html, sidepanel.js)**
+
+- **Responsabilidade:** é a "face" da extensão, ou seja, toda a interface gráfica com a qual o usuário interage. Realiza r**enderização da UI e interações com usuário.**
+- **Comunicação:** envia mensagens ao Background Script para notificar sobre as ações do usuário. O Side Panel não contém lógica de negócio complexa; ele apenas reflete o estado gerenciado pelo Background Script e delega as ações a ele.
+- **Tecnologia:** construído com HTML, CSS e **React**
+
+#### **4. Storage (chrome.storage.local)**
+
+- **Responsabilidade:** **Persistência de Dados** e **Acesso Rápido** a forncendo cache enquanto uma nova sincronização ocorre em segundo plano.
+- **Tecnologia:** usa **chrome.storage.local** em vez de localStorage porque é assíncrono, é otimizado para extensões e está disponível no Background Script (Service Worker), o que é um requisito para as versões mais recentes do Chrome (Manifest V3).
+
+#### **5. Cache de Documentos (IndexedDB)**
+
+- **Responsabilidade:** Servir como um cache robusto e de alta capacidade para arquivos binários (PDFs) extraídos do SEI. Realiza a**rmazenamentos de arquivos** possibilitando cache.
+- **Tecnologia:**  usado o **IndexedDB** porque foi projetado para armazenar grandes quantidades de dados, superando em muito os limites do chrome.storage e a**rmazenamento de binários.**
