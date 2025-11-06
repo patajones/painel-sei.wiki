@@ -89,7 +89,7 @@ Gestores e Fiscais de Contrato, Equipes administrativas e Servidores públicos e
 
 ## 🎨 Design System & Mockups
 
-### **1. Princípios de Design**
+### **Princípios de Design**
 
 - **Clareza:** A interface deve ser livre de distrações, priorizando a informação mais relevante para o contexto do usuário.
 - **Consistência:** A aparência deve ser consistente em todas as as telas e estados da extensão, e também deve ser consistente com a página original do SEI, devendo parecer uma extensão natural e moderna do SEI, não um sistema completamente estranho. A paleta de cores e a tipografia devem ser profissionais e sóbrias.
