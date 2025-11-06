@@ -162,7 +162,7 @@ O IndexedDB é usado exclusivamente para armazenar os arquivos de documentos.
 
 - **Nome do Banco de Dados:** PainelSEIDB
 - **Nome do Object Store:** pdfCache
-- **Chave (Key):** Um identificador único para o documento. Para evitar colisões entre diferentes sistemas SEI, a chave será uma concatenação: "`url do site SEI`/|`seiId do processo`|`seiId do documento`".
+- **Chave (Key):** Um identificador único para o documento. Para evitar colisões entre diferentes sistemas SEI, a chave será uma concatenação: "`url do site SEI`|`seiId do processo`|`seiId do documento`".
 - **Valor (Value):** Um objeto contendo o arquivo e metadados relevantes.
 
 ```json
