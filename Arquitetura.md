@@ -109,3 +109,70 @@ flowchart TD
 
 - **Responsabilidade:** Servir como um cache robusto e de alta capacidade para arquivos binários (PDFs) extraídos do SEI. Realiza a**rmazenamentos de arquivos** possibilitando cache.
 - **Tecnologia:**  usado o **IndexedDB** porque foi projetado para armazenar grandes quantidades de dados, superando em muito os limites do chrome.storage e a**rmazenamento de binários.**
+
+## **💾 Modelo de Dados e Storage**
+
+### **1. chrome.storage.local - Metadados e Estado da Aplicação**
+
+Este armazenamento é usado para dados leves, no formato JSON, que precisam ser acessados rapidamente pelo Background Script para controlar a lógica da extensão e renderizar a interface no Side Panel.
+
+```json
+{
+  "seiSites": [
+    {
+      "url": "[[url do site SEI. ex: https://sei.cjf.jus.br]]",
+      "name": "[[nome do orgão. ex: CONSELHO DA JUSTIÇA FEDERAL]]"
+    }
+  ],
+  "cache": {
+    "[[url do site SEI]]": {
+      "[[usuário. ex: Ricardo Bernardes (ricardo.santos)]]": {
+        "[[sigla do setor. ex: SESINF]]": {    
+          "dashboard": {
+            "...": "...",
+            "openProcess": ["[[número do processo]]", ...]
+            "lastSync": "2025-11-05T14:30:00.000Z"
+          },
+		      "process": [
+		          "[[processNumber do processo]]": {
+		            "url": "[[url do processo]]",
+                "documents": ["[[seiId do documento]]"]
+		            "lastSync": "2025-11-05T14:30:00.000Z"
+		          }
+		        ],		        
+		      ],
+		      "documents": [
+	          "[[seiId do documento]]": {
+                "processNumber": "[[número do processo]]"
+                "pdfKey": "[[número da chave do documento no IndexedDB]]"
+	              "...": "...",
+	              "lastSync": "2025-11-05T14:30:00.000Z"
+	          }
+		      ]
+        }
+      }
+    }
+  }
+}
+```
+
+### **2. IndexedDB - Cache de Arquivos PDF**
+
+O IndexedDB é usado exclusivamente para armazenar os arquivos de documentos.
+
+- **Nome do Banco de Dados:** PainelSEIDB
+- **Nome do Object Store:** pdfCache
+- **Chave (Key):** Um identificador único para o documento. Para evitar colisões entre diferentes sistemas SEI, a chave será uma concatenação: "[[url do site SEI]]/|[[seiId do processo]]|[[seiId do documento]]".
+- **Valor (Value):** Um objeto contendo o arquivo e metadados relevantes.
+
+```json
+// Representação de um objeto de valor no IndexedDB
+{
+  "raw": Blob, // O conteúdo do arquivo PDF armazenado como um objeto Blob
+  "siteUrl": "https://sei.cjf.jus.br/sei/",
+  "seiId": "9876543",
+  "processNumber": "12345.67890/2023-11",  
+  "plain": "",
+  "fetchedAt": "2025-11-05T14:40:00.000Z" // Timestamp para controle de validade do cache
+}
+```
