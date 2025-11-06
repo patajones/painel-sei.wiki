@@ -175,3 +175,25 @@ O IndexedDB é usado exclusivamente para armazenar os arquivos de documentos.
   "fetchedAt": "2025-11-05T14:40:00.000Z"
 }
 ```
+
+## 🛠️ Stack de Tecnologia
+
+Esta seção descreve as principais tecnologias e ferramentas escolhidas para o desenvolvimento, construção e empacotamento da extensão "Painel SEI".
+
+**1. Ambiente de Execução e Linguagem**: Node.js (LTS): O projeto utiliza a versão de Suporte de Longo Prazo (LTS) mais recente do Node.js. Ele serve como o ambiente de execução para todas as ferramentas de desenvolvimento, incluindo o gerenciador de pacotes e o sistema de build.
+
+**2. Interface do Usuário (UI)**: React: A interface do Side Panel é construída com React. A escolha se baseia na sua arquitetura baseada em componentes, que permite criar uma UI modular, reutilizável e de fácil manutenção. O uso de Hooks simplifica o gerenciamento de estado e a lógica dos componentes, resultando em um código mais limpo e declarativo.
+
+**3. Processo de Build**: Vite: Para transformar o código React (JSX/TSX) em arquivos estáticos (JavaScript, CSS) que o navegador entende, utilizamos o Vite.
+
+## 🧪 Estratégia de Testes
+
+Para garantir a qualidade, a estabilidade e prevenir regressões, o projeto "Painel SEI" adota uma estratégia de testes em múltiplas camadas. Cada camada foca em uma parte específica do sistema, usando as ferramentas mais adequadas para cada cenário.
+A base do nosso ferramental de testes será o Vitest, um executor de testes moderno e extremamente rápido que se integra perfeitamente com o Vite, nosso sistema de build.
+
+**1. Testes Unitários**: Verificar a menor parte "testável" do código de forma isolada. Ferramentas: Vitest
+
+**2. Testes de Integração / Componentes**: Garantir que diferentes unidades do código funcionem corretamente em conjunto. Para a UI, isso significa testar componentes React e suas interações. Para a lógica de fundo, significa testar a comunicação entre os diferentes managers. O que testar: Componentes React (Side Panel): Verificar se os componentes renderizam corretamente com base nas props recebidas, se os eventos de clique funcionam e se a comunicação com o Background Script (via mocks) é disparada corretamente. Comunicação entre Módulos: Testar a colaboração entre o orquestrador do Background Script e os managers (AiManager, DocManager). Por exemplo, verificar se ao receber um evento "processar documento", o orquestrador invoca o DocManager e o AiManager na ordem correta. Ferramentas: Vitest: Como executor principal. React Testing Library (RTL): Para testar os componentes React da perspectiva do usuário, interagindo com eles como um usuário faria. Mocks: Usaremos o vi.mock do Vitest para simular as APIs do Chrome (chrome.storage, chrome.runtime.sendMessage) durante os testes, isolando a lógica da aplicação do ambiente real da extensão.
+
+**3. Testes End-to-End (E2E)**: Simular a jornada completa de um usuário real no navegador. É a camada final de validação, que testa a extensão em um ambiente o mais próximo possível do de produção. Ferramentas: Playwright: Um framework moderno para automação de navegador que possui excelente suporte para testar extensões do Chrome. Ele nos permite controlar o navegador, interagir com a UI da extensão e verificar o resultado final de forma automatizada.
+
